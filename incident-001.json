@@ -1,0 +1,208 @@
+{
+  "scenario": "Incident 001 · Capture delivery drift",
+  "timeline": [
+    {
+      "action": "Capture persisted, response lost",
+      "result": "unknown to caller"
+    },
+    {
+      "action": "Retry uses the same logical capture key",
+      "result": "1 provider capture"
+    },
+    {
+      "action": "Projection crashes before commit",
+      "result": "0 bookings persisted"
+    },
+    {
+      "action": "Provider redelivers capture",
+      "result": "applied"
+    },
+    {
+      "action": "Same event arrives again",
+      "result": "duplicate"
+    },
+    {
+      "action": "Older pending update arrives last",
+      "result": "stale"
+    },
+    {
+      "action": "Same event ID arrives with changed amount",
+      "result": "conflict"
+    },
+    {
+      "action": "Cobalt captures but webhook is missing",
+      "result": "reconciliation must detect"
+    },
+    {
+      "action": "Normalized capture carries wrong amount",
+      "result": "review"
+    },
+    {
+      "action": "Operator replays verified original event for booking-102",
+      "result": "applied"
+    },
+    {
+      "action": "Operator replays verified original event for booking-103",
+      "result": "applied"
+    }
+  ],
+  "provider_capture_counts": {
+    "amber": 1,
+    "cobalt": 2
+  },
+  "before": {
+    "orders": [
+      {
+        "id": "booking-101",
+        "provider": "amber",
+        "amount": 12500,
+        "currency": "BRL",
+        "provider_ref": "amber-1",
+        "state": "confirmed",
+        "revision": 2
+      },
+      {
+        "id": "booking-102",
+        "provider": "cobalt",
+        "amount": 9900,
+        "currency": "BRL",
+        "provider_ref": null,
+        "state": "open",
+        "revision": 0
+      },
+      {
+        "id": "booking-103",
+        "provider": "cobalt",
+        "amount": 7600,
+        "currency": "BRL",
+        "provider_ref": null,
+        "state": "open",
+        "revision": 0
+      }
+    ],
+    "bookings": [
+      "booking-101"
+    ],
+    "audit": [
+      {
+        "seq": 1,
+        "order_id": "booking-101",
+        "event_id": "amber-1-capture",
+        "outcome": "applied",
+        "detail": "captured"
+      },
+      {
+        "seq": 2,
+        "order_id": "booking-101",
+        "event_id": "amber-pending",
+        "outcome": "stale",
+        "detail": "older provider revision"
+      },
+      {
+        "seq": 3,
+        "order_id": "booking-101",
+        "event_id": "amber-1-capture",
+        "outcome": "conflict",
+        "detail": "event ID has a different payload"
+      },
+      {
+        "seq": 4,
+        "order_id": "booking-103",
+        "event_id": "cobalt-2-capture",
+        "outcome": "review",
+        "detail": "provider, amount, or currency mismatch"
+      }
+    ],
+    "findings": [
+      {
+        "order_id": "booking-102",
+        "code": "provider_state_mismatch"
+      },
+      {
+        "order_id": "booking-103",
+        "code": "provider_state_mismatch"
+      }
+    ]
+  },
+  "after": {
+    "orders": [
+      {
+        "id": "booking-101",
+        "provider": "amber",
+        "amount": 12500,
+        "currency": "BRL",
+        "provider_ref": "amber-1",
+        "state": "confirmed",
+        "revision": 2
+      },
+      {
+        "id": "booking-102",
+        "provider": "cobalt",
+        "amount": 9900,
+        "currency": "BRL",
+        "provider_ref": "cobalt-1",
+        "state": "confirmed",
+        "revision": 2
+      },
+      {
+        "id": "booking-103",
+        "provider": "cobalt",
+        "amount": 7600,
+        "currency": "BRL",
+        "provider_ref": "cobalt-2",
+        "state": "confirmed",
+        "revision": 2
+      }
+    ],
+    "bookings": [
+      "booking-101",
+      "booking-102",
+      "booking-103"
+    ],
+    "audit": [
+      {
+        "seq": 1,
+        "order_id": "booking-101",
+        "event_id": "amber-1-capture",
+        "outcome": "applied",
+        "detail": "captured"
+      },
+      {
+        "seq": 2,
+        "order_id": "booking-101",
+        "event_id": "amber-pending",
+        "outcome": "stale",
+        "detail": "older provider revision"
+      },
+      {
+        "seq": 3,
+        "order_id": "booking-101",
+        "event_id": "amber-1-capture",
+        "outcome": "conflict",
+        "detail": "event ID has a different payload"
+      },
+      {
+        "seq": 4,
+        "order_id": "booking-103",
+        "event_id": "cobalt-2-capture",
+        "outcome": "review",
+        "detail": "provider, amount, or currency mismatch"
+      },
+      {
+        "seq": 5,
+        "order_id": "booking-102",
+        "event_id": "verified-booking-102",
+        "outcome": "applied",
+        "detail": "captured"
+      },
+      {
+        "seq": 6,
+        "order_id": "booking-103",
+        "event_id": "verified-booking-103",
+        "outcome": "applied",
+        "detail": "captured"
+      }
+    ],
+    "findings": []
+  }
+}
